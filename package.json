@@ -1,0 +1,26 @@
+{
+  "name": "sonar-db-analyzer",
+  "version": "1.0.0",
+  "description": "SonarQube style database analyzer for normalization (1NF-8NF), ACID, and best practices",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.1",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.2",
+    "express-rate-limit": "^7.5.1",
+    "express-session": "^1.19.0",
+    "helmet": "^7.2.0",
+    "mssql": "^10.0.4",
+    "mysql2": "^3.22.3",
+    "oracledb": "^6.10.0",
+    "pg": "^8.21.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SonarDB Analyzer - Qualidade de Banco de Dados</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link rel="shortcut icon" href="/assets/favicon.ico" type="image/x-icon">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">🎯</div>
+                <div class="logo-text">SonarDB<span>Analyzer</span></div>
+                <div class="logo-badge">v1.0</div>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-tab="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span>Dashboard</span>
+                    <span class="nav-badge" id="dashboardBadge"></span>
+                </a>
+                <a href="#" class="nav-item" data-tab="connection">
+                    <span class="nav-icon">🔌</span>
+                    <span>Conexão</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="normalization">
+                    <span class="nav-icon">📐</span>
+                    <span>Normalização</span>
+                    <span class="nav-badge" id="normBadge"></span>
+                </a>
+                <a href="#" class="nav-item" data-tab="acid">
+                    <span class="nav-icon">⚡</span>
+                    <span>ACID</span>
+                    <span class="nav-badge" id="acidBadge"></span>
+                </a>
+                <a href="#" class="nav-item" data-tab="security">
+                    <span class="nav-icon">🔒</span>
+                    <span>Segurança</span>
+                    <span class="nav-badge" id="securityBadge"></span>
+                </a>
+                <a href="#" class="nav-item" data-tab="performance">
+                    <span class="nav-icon">🚀</span>
+                    <span>Performance</span>
+                    <span class="nav-badge" id="performanceBadge"></span>
+                </a>
+                <a href="#" class="nav-item" data-tab="diagrams">
+                    <span class="nav-icon">📈</span>
+                    <span>Diagramas</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="corrections">
+                    <span class="nav-icon">🛠️</span>
+                    <span>Correções</span>
+                    <span class="nav-badge" id="correctionsBadge"></span>
+                </a>
+                <a href="#" class="nav-item" data-tab="reports">
+                    <span class="nav-icon">📄</span>
+                    <span>Relatórios</span>
+                </a>
+                <a href="#" class="nav-item" data-tab="sql-upload">
+                    <span class="nav-icon">📁</span>
+                    <span>Upload SQL</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="connection-status" id="connectionStatus">
+                    <div class="status-indicator offline"></div>
+                    <span>Desconectado</span>
+                </div>
+                <button class="btn-export" id="exportBtn" style="display: none;">
+                    <span>📥</span> Exportar Relatório
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-title">
+                    <h1>Análise de Qualidade de Banco de Dados</h1>
+                    <p>SonarQube-style analysis for database normalization (1NF-8NF), ACID, and best practices</p>
+                </div>
+                <div class="header-actions">
+                    <div class="last-analysis" id="lastAnalysis" style="display: none;">
+                        <span class="label">Última análise:</span>
+                        <span class="value" id="lastAnalysisDate">--</span>
+                    </div>
+                    <button class="btn btn-primary" id="analyzeBtn" disabled>
+                        <span>🔍</span> Analisar Banco
+                    </button>
+                </div>
+            </header>
+
+            <!-- Tabs Content -->
+            <div class="tabs-content">
+                <!-- Dashboard Tab -->
+                <div class="tab-pane active" id="dashboard-tab">
+                    <div class="dashboard-grid">
+                        <!-- Quality Score Card -->
+                        <div class="card quality-card">
+                            <div class="card-header">
+                                <h3>Quality Gate Status</h3>
+                                <div class="card-actions">
+                                    <button class="btn-icon" id="refreshDashboard" title="Atualizar">🔄</button>
+                                </div>
+                            </div>
+                            <div class="quality-gauge">
+                                <canvas id="gaugeChart" width="200" height="200"></canvas>
+                                <div class="gauge-center">
+                                    <span class="gauge-value" id="qualityScore">--</span>
+                                    <span class="gauge-label">Overall Score</span>
+                                    <span class="gauge-grade" id="qualityGrade">--</span>
+                                </div>
+                            </div>
+                            <div class="quality-message" id="qualityMessage"></div>
+                        </div>
+
+                        <!-- Metrics Cards -->
+                        <div class="card metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-icon">📊</div>
+                                <div class="metric-info">
+                                    <span class="metric-value" id="totalTables">0</span>
+                                    <span class="metric-label">Tabelas</span>
+                                </div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-icon">📝</div>
+                                <div class="metric-info">
+                                    <span class="metric-value" id="totalColumns">0</span>
+                                    <span class="metric-label">Colunas</span>
+                                </div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-icon">🔗</div>
+                                <div class="metric-info">
+                                    <span class="metric-value" id="totalRelations">0</span>
+                                    <span class="metric-label">Relacionamentos</span>
+                                </div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-icon">⚠️</div>
+                                <div class="metric-info">
+                                    <span class="metric-value" id="totalIssues">0</span>
+                                    <span class="metric-label">Problemas</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Normalization Progress -->
+                        <div class="card normalization-progress">
+                            <div class="card-header">
+                                <h3>Normalização (1FN - 8FN)</h3>
+                                <span class="badge" id="normTotalScore">0%</span>
+                            </div>
+                            <div class="progress-bars" id="normalizationProgress">
+                                <div class="progress-item">
+                                    <div class="progress-label">1FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="1FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-1FN">⏳</div>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-label">2FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="2FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-2FN">⏳</div>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-label">3FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="3FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-3FN">⏳</div>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-label">4FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="4FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-4FN">⏳</div>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-label">5FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="5FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-5FN">⏳</div>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-label">6FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="6FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-6FN">⏳</div>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-label">7FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="7FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-7FN">⏳</div>
+                                </div>
+                                <div class="progress-item">
+                                    <div class="progress-label">8FN</div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill" data-form="8FN" style="width: 0%"></div>
+                                    </div>
+                                    <div class="progress-status" id="status-8FN">⏳</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Issues -->
+                        <div class="card recent-issues">
+                            <div class="card-header">
+                                <h3>Principais Problemas</h3>
+                                <span class="badge" id="issuesCount">0</span>
+                            </div>
+                            <div class="issues-list" id="issuesList">
+                                <div class="empty-state">Nenhuma análise realizada ainda</div>
+                            </div>
+                        </div>
+
+                        <!-- Score Breakdown -->
+                        <div class="card score-breakdown">
+                            <div class="card-header">
+                                <h3>Distribuição do Score</h3>
+                            </div>
+                            <div class="score-chart">
+                                <canvas id="scoreChart" width="400" height="200"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Connection Tab -->
+                <div class="tab-pane" id="connection-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Configuração de Conexão</h3>
+                            <div class="card-actions">
+                                <button class="btn-icon" id="helpConnection" title="Ajuda">❓</button>
+                            </div>
+                        </div>
+                        <div class="connection-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>SGDB *</label>
+                                    <select id="dbType" class="form-control">
+                                        <option value="postgresql">PostgreSQL</option>
+                                        <option value="mysql">MySQL</option>
+                                        <option value="sqlserver">SQL Server</option>
+                                        <option value="oracle">Oracle</option>
+                                        <option value="auto">Auto Detecção</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Host *</label>
+                                    <input type="text" id="host" class="form-control" placeholder="localhost"
+                                        value="localhost">
+                                </div>
+                                <div class="form-group">
+                                    <label>Porta *</label>
+                                    <input type="number" id="port" class="form-control" placeholder="5432" value="5432">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Usuário *</label>
+                                    <input type="text" id="username" class="form-control" placeholder="postgres"
+                                        value="postgres">
+                                </div>
+                                <div class="form-group">
+                                    <label>Senha *</label>
+                                    <input type="password" id="password" class="form-control" placeholder="••••••••">
+                                    <button class="btn-toggle-password" type="button">👁️</button>
+                                </div>
+                                <div class="form-group">
+                                    <label>Base / Database *</label>
+                                    <input type="text" id="database" class="form-control" placeholder="postgres"
+                                        value="postgres">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>SSL/TLS</label>
+                                    <select id="ssl" class="form-control">
+                                        <option value="false">Não</option>
+                                        <option value="true">Sim</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Timeout (ms)</label>
+                                    <input type="number" id="timeout" class="form-control" placeholder="10000"
+                                        value="10000">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn btn-secondary" id="testConnectionBtn">
+                                    <span>🔌</span> Testar Conexão
+                                </button>
+                                <button class="btn btn-primary" id="listDatabasesBtn" disabled>
+                                    <span>📋</span> Listar Bases
+                                </button>
+                                <button class="btn btn-danger" id="disconnectBtn" style="display: none;">
+                                    <span>🚪</span> Desconectar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" id="databasesCard" style="display: none;">
+                        <div class="card-header">
+                            <h3>Bases Disponíveis</h3>
+                            <span class="badge" id="databasesCount">0</span>
+                        </div>
+                        <div class="databases-list" id="databasesList">
+                            <div class="loading">Carregando...</div>
+                        </div>
+                    </div>
+
+                    <div class="card" id="connectionInfoCard" style="display: none;">
+                        <div class="card-header">
+                            <h3>Informações da Conexão</h3>
+                        </div>
+                        <div class="connection-info" id="connectionInfo"></div>
+                    </div>
+                </div>
+
+                <!-- novo botão para importação de arquivo sql-->
+                <!-- Adicionar após o card de conexão ou como nova aba -->
+                <div class="tab-pane" id="sql-upload-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>📁 Upload de Arquivo SQL</h3>
+                            <div class="card-actions">
+                                <button class="btn-icon" id="helpSqlUpload" title="Ajuda">❓</button>
+                            </div>
+                        </div>
+                        <div class="sql-upload-container">
+                            <div class="form-group">
+    <label>Tipo do Banco</label>
+    <select id="sqlDbType" class="form-control">
+        <option value="auto">Auto-detectar</option>
+        <option value="mysql">MySQL</option>
+        <option value="postgresql">PostgreSQL</option>
+        <option value="sqlserver">SQL Server</option>
+        <option value="oracle">Oracle</option>
+    </select>
+</div>
+                            <div class="upload-area" id="uploadArea">
+                                <div class="upload-icon">📄</div>
+                                <h4>Arraste e solte ou clique para selecionar</h4>
+                                <p>Arquivo SQL com estrutura do banco (CREATE TABLE)</p>
+                                <input type="file" id="sqlFileInput" accept=".sql,.txt" style="display: none;">
+                                <button class="btn btn-primary" id="selectSqlFileBtn">
+                                    <span>📁</span> Selecionar Arquivo
+                                </button>
+                            </div>
+
+                            <div id="sqlPreview" style="display: none;" class="sql-preview">
+                                <div class="preview-header">
+                                    <h4>📋 Prévia do Arquivo</h4>
+                                    <button class="btn-icon" id="clearSqlBtn">🗑️</button>
+                                </div>
+                                <div class="preview-info">
+                                    <span class="filename" id="sqlFileName"></span>
+                                    <span class="filesize" id="sqlFileSize"></span>
+                                    <span class="tables-count" id="sqlTablesCount"></span>
+                                </div>
+                                <div class="preview-content">
+                                    <pre id="sqlPreviewContent"></pre>
+                                </div>
+                                <div class="preview-actions">
+                                    <button class="btn btn-primary" id="analyzeSqlBtn">
+                                        <span>🔍</span> Analisar SQL
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="sql-example">
+                                <details>
+                                    <summary>📖 Exemplo de arquivo SQL válido</summary>
+                                    <pre>
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE,
+    data_cadastro DATE DEFAULT CURRENT_DATE
+);
+
+CREATE TABLE pedidos (
+    id SERIAL PRIMARY KEY,
+    cliente_id INTEGER REFERENCES clientes(id),
+    valor DECIMAL(10,2),
+    data_pedido TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+                    </pre>
+                                </details>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Normalization Tab -->
+                <div class="tab-pane" id="normalization-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Análise de Normalização (1FN a 8FN)</h3>
+                            <div class="card-actions">
+                                <button class="btn-icon" id="expandAllNorm" title="Expandir todos">📂</button>
+                                <button class="btn-icon" id="collapseAllNorm" title="Recolher todos">📁</button>
+                            </div>
+                        </div>
+                        <div id="normalizationContent">
+                            <div class="empty-state">
+                                <div class="empty-icon">📐</div>
+                                <h4>Nenhuma análise realizada</h4>
+                                <p>Conecte a um banco de dados e clique em "Analisar Banco"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ACID Tab -->
+                <div class="tab-pane" id="acid-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Propriedades ACID</h3>
+                        </div>
+                        <div id="acidContent">
+                            <div class="empty-state">
+                                <div class="empty-icon">⚡</div>
+                                <h4>Nenhuma análise realizada</h4>
+                                <p>Conecte a um banco de dados e clique em "Analisar Banco"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Tab -->
+                <div class="tab-pane" id="security-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Análise de Segurança</h3>
+                            <span class="badge" id="securityScore">0%</span>
+                        </div>
+                        <div id="securityContent">
+                            <div class="empty-state">
+                                <div class="empty-icon">🔒</div>
+                                <h4>Nenhuma análise realizada</h4>
+                                <p>Conecte a um banco de dados e clique em "Analisar Banco"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Tab -->
+                <div class="tab-pane" id="performance-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Análise de Performance</h3>
+                            <span class="badge" id="performanceScore">0%</span>
+                        </div>
+                        <div id="performanceContent">
+                            <div class="empty-state">
+                                <div class="empty-icon">🚀</div>
+                                <h4>Nenhuma análise realizada</h4>
+                                <p>Conecte a um banco de dados e clique em "Analisar Banco"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diagrams Tab -->
+                <div class="tab-pane" id="diagrams-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Diagramas MER/DER</h3>
+                            <div class="card-actions">
+                                <button class="btn-icon" id="copyDiagramBtn" title="Copiar diagrama">📋</button>
+                                <button class="btn-icon" id="downloadDiagramBtn" title="Baixar diagrama">💾</button>
+                            </div>
+                        </div>
+                        <div class="diagram-tabs">
+                            <button class="diagram-tab active" data-diagram="mermaid">Mermaid</button>
+                            <button class="diagram-tab" data-diagram="plantuml">PlantUML</button>
+                            <button class="diagram-tab" data-diagram="mer">MER</button>
+                            <button class="diagram-tab" data-diagram="der">DER</button>
+                        </div>
+                        <div id="diagramsContent">
+                            <div class="empty-state">
+                                <div class="empty-icon">📈</div>
+                                <h4>Nenhuma análise realizada</h4>
+                                <p>Conecte a um banco de dados e clique em "Analisar Banco"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Corrections Tab -->
+                <div class="tab-pane" id="corrections-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Scripts de Correção</h3>
+                            <div class="card-actions">
+                                <button class="btn-icon" id="copyAllScriptsBtn"
+                                    title="Copiar todos os scripts">📋</button>
+                            </div>
+                        </div>
+                        <div id="correctionsContent">
+                            <div class="empty-state">
+                                <div class="empty-icon">🛠️</div>
+                                <h4>Nenhuma análise realizada</h4>
+                                <p>Conecte a um banco de dados e clique em "Analisar Banco"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reports Tab -->
+                <div class="tab-pane" id="reports-tab">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Exportar Relatórios</h3>
+                        </div>
+                        <div class="reports-grid">
+                            <div class="report-card" data-format="json">
+                                <div class="report-icon">📄</div>
+                                <h4>JSON</h4>
+                                <p>Exportar análise em formato JSON para integração com APIs</p>
+                                <button class="btn btn-secondary export-format">Exportar JSON</button>
+                            </div>
+                            <div class="report-card" data-format="html">
+                                <div class="report-icon">🌐</div>
+                                <h4>HTML</h4>
+                                <p>Exportar relatório completo em HTML para compartilhamento</p>
+                                <button class="btn btn-secondary export-format">Exportar HTML</button>
+                            </div>
+                            <div class="report-card" data-format="pdf">
+                                <div class="report-icon">📕</div>
+                                <h4>PDF</h4>
+                                <p>Exportar relatório em PDF (via HTML)</p>
+                                <button class="btn btn-secondary export-format">Exportar PDF</button>
+                            </div>
+                            <div class="report-card" data-format="markdown">
+                                <div class="report-icon">📝</div>
+                                <h4>Markdown</h4>
+                                <p>Exportar documentação em Markdown</p>
+                                <button class="btn btn-secondary export-format">Exportar MD</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Histórico de Análises</h3>
+                        </div>
+                        <div id="historyContent">
+                            <div class="empty-state">Nenhuma análise no histórico</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Analisando banco de dados...</div>
+        <div class="loading-progress">
+            <div class="loading-progress-bar"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <div class="toast-icon"></div>
+        <div class="toast-message"></div>
+        <button class="toast-close">×</button>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/connection.js"></script>
+    <script src="/js/analysis.js"></script>
+    <script src="/js/charts.js"></script>
+    <script src="/js/sqlUpload.js"></script>
+
+    <!-- Script de inicialização para garantir que AppState existe -->
+    <script>
+        // Inicializar AppState global se não existir
+        if (typeof window.AppState === 'undefined') {
+            window.AppState = {
+                connection: {
+                    isConnected: false,
+                    config: null,
+                    databases: [],
+                    selectedDatabase: null
+                },
+                analysis: {
+                    hasAnalysis: false,
+                    data: null,
+                    timestamp: null
+                },
+                ui: {
+                    activeTab: 'dashboard',
+                    isLoading: false,
+                    theme: 'light'
+                }
+            };
+        }
+
+        // Função para verificar estado do botão de análise
+        window.checkAnalyzeButton = function () {
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const selectedDb = localStorage.getItem('selectedDatabase');
+            const hasConnection = localStorage.getItem('connectionConfig');
+
+            if (analyzeBtn && selectedDb && hasConnection) {
+                analyzeBtn.disabled = false;
+                console.log('✅ Botão de análise habilitado via script inline');
+            }
+        };
+
+        // Aguardar DOM carregar
+        document.addEventListener('DOMContentLoaded', function () {
+            // Recuperar base selecionada
+            const savedDb = localStorage.getItem('selectedDatabase');
+            if (savedDb && window.selectDatabase) {
+                setTimeout(function () {
+                    window.selectDatabase(savedDb);
+                }, 500);
+            } else {
+                setTimeout(window.checkAnalyzeButton, 1000);
+            }
+        });
+    </script>
+</body>
+
+</html>
