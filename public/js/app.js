@@ -40,12 +40,14 @@ const AppState = {
 // ============================================
 // INICIALIZAÇÃO
 // ============================================
+// Modificar o DOMContentLoaded para incluir a inicialização da navegação
 document.addEventListener('DOMContentLoaded', () => {
     console.log('🚀 SonarDB Analyzer iniciado');
     
     // Inicializar componentes
     initializeMermaid();
     initializeEventListeners();
+    initializeNavigation(); // NOVA FUNÇÃO
     loadSavedSettings();
     checkExistingAnalysis();
     
@@ -82,12 +84,13 @@ function initializeMermaid() {
  * Inicializa todos os event listeners
  */
 function initializeEventListeners() {
-    // Navegação entre abas
+    // Navegação entre abas - CORRIGIDO
     document.querySelectorAll('.nav-item').forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
             const tabName = item.getAttribute('data-tab');
             if (tabName) {
+                console.log(`📌 Clique no menu: ${tabName}`);
                 switchTab(tabName);
             }
         });
@@ -194,10 +197,12 @@ function initializeEventListeners() {
  * @param {string} tabName - Nome da aba
  */
 function switchTab(tabName) {
+    console.log(`🔄 Alternando para aba: ${tabName}`);
+    
     // Atualizar estado
     AppState.ui.activeTab = tabName;
     
-    // Atualizar navegação
+    // Atualizar navegação - remover active de todos e adicionar no clicado
     document.querySelectorAll('.nav-item').forEach(item => {
         const itemTab = item.getAttribute('data-tab');
         if (itemTab === tabName) {
@@ -207,18 +212,26 @@ function switchTab(tabName) {
         }
     });
     
-    // Atualizar conteúdo
+    // Esconder TODOS os tab-panes
     document.querySelectorAll('.tab-pane').forEach(pane => {
-        const paneId = pane.getAttribute('id');
-        if (paneId === `${tabName}-tab`) {
-            pane.classList.add('active');
-        } else {
-            pane.classList.remove('active');
-        }
+        pane.classList.remove('active');
+        pane.style.display = 'none';
     });
     
-    // Renderizar conteúdo específico da aba
-    renderTabContent(tabName);
+    // Mostrar apenas o tab-pane selecionado
+    const activePane = document.getElementById(`${tabName}-tab`);
+    if (activePane) {
+        activePane.classList.add('active');
+        activePane.style.display = 'block';
+        console.log(`✅ Aba ${tabName} ativada`);
+    } else {
+        console.warn(`⚠️ Aba ${tabName} não encontrada`);
+    }
+    
+    // Renderizar conteúdo específico da aba se houver análise
+    if (AppState.analysis.hasAnalysis) {
+        renderTabContent(tabName);
+    }
     
     // Salvar aba ativa
     localStorage.setItem('activeTab', tabName);
@@ -231,63 +244,84 @@ function switchTab(tabName) {
 function renderTabContent(tabName) {
     if (!AppState.analysis.hasAnalysis) return;
     
+    console.log(`📊 Renderizando conteúdo da aba: ${tabName}`);
+    
     switch(tabName) {
         case 'dashboard':
-            renderDashboard();
+            if (typeof renderDashboard === 'function') {
+                renderDashboard();
+            }
             break;
         case 'normalization':
-            renderNormalizationTab();
+            if (typeof renderNormalizationTab === 'function') {
+                renderNormalizationTab();
+            }
             break;
         case 'acid':
-            renderAcidTab();
+            if (typeof renderAcidTab === 'function') {
+                renderAcidTab();
+            }
             break;
         case 'security':
-            renderSecurityTab();
+            if (typeof renderSecurityTab === 'function') {
+                renderSecurityTab();
+            }
             break;
         case 'performance':
-            renderPerformanceTab();
+            if (typeof renderPerformanceTab === 'function') {
+                renderPerformanceTab();
+            }
             break;
         case 'diagrams':
-            renderDiagramsTab();
+            if (typeof renderDiagramsTab === 'function') {
+                renderDiagramsTab();
+            }
             break;
         case 'corrections':
-            renderCorrectionsTab();
+            if (typeof renderCorrectionsTab === 'function') {
+                renderCorrectionsTab();
+            }
             break;
+        default:
+            console.log(`ℹ️ Nenhum renderizador específico para aba: ${tabName}`);
     }
 }
 
-// /**
-//  * Atualiza UI baseada no estado da aplicação
-//  */
-// function updateUIBasedOnState() {
-//     // Atualizar badges de navegação
-//     updateNavigationBadges();
+/**
+ * Inicializa a navegação entre abas
+ */
+function initializeNavigation() {
+    console.log('🚀 Inicializando navegação...');
     
-//     // Atualizar status de conexão
-//     updateConnectionStatusUI();
+    // Garantir que todos os tab-panes comecem escondidos exceto o ativo
+    document.querySelectorAll('.tab-pane').forEach(pane => {
+        pane.style.display = 'none';
+        pane.classList.remove('active');
+    });
     
-//     // Atualizar botão de análise
-//     const analyzeBtn = document.getElementById('analyzeBtn');
-//     if (analyzeBtn) {
-//         analyzeBtn.disabled = !AppState.connection.selectedDatabase;
-//     }
+    // Recuperar aba salva ou usar dashboard como padrão
+    const savedTab = localStorage.getItem('activeTab') || 'dashboard';
     
-//     // Atualizar botão de exportação
-//     const exportBtn = document.getElementById('exportBtn');
-//     if (exportBtn) {
-//         exportBtn.style.display = AppState.analysis.hasAnalysis ? 'flex' : 'none';
-//     }
+    // Verificar se a aba salva existe no menu
+    const validTabs = ['dashboard', 'connection', 'normalization', 'acid', 'security', 'performance', 'diagrams', 'corrections', 'reports', 'sql-upload'];
+    const activeTab = validTabs.includes(savedTab) ? savedTab : 'dashboard';
     
-//     // Atualizar última análise
-//     if (AppState.analysis.hasAnalysis && AppState.analysis.timestamp) {
-//         const lastAnalysis = document.getElementById('lastAnalysis');
-//         const lastAnalysisDate = document.getElementById('lastAnalysisDate');
-//         if (lastAnalysis && lastAnalysisDate) {
-//             lastAnalysis.style.display = 'flex';
-//             lastAnalysisDate.textContent = formatDate(AppState.analysis.timestamp);
-//         }
-//     }
-// }
+    // Ativar a aba correta
+    const activeNav = document.querySelector(`.nav-item[data-tab="${activeTab}"]`);
+    if (activeNav) {
+        activeNav.classList.add('active');
+    }
+    
+    // Mostrar apenas o tab-pane ativo
+    const activePane = document.getElementById(`${activeTab}-tab`);
+    if (activePane) {
+        activePane.style.display = 'block';
+        activePane.classList.add('active');
+    }
+    
+    AppState.ui.activeTab = activeTab;
+    console.log(`✅ Navegação inicializada com aba: ${activeTab}`);
+}
 
 /**
  * Atualiza UI baseada no estado da aplicação
